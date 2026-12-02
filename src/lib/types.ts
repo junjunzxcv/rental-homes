@@ -39,5 +39,31 @@ export interface Property {
   rating: number;            // 0-5
   reviewCount: number;
   featured?: boolean;
+  coordinates: { lat: number; lng: number }; // for the Google Map embed
   placeholder: true;         // marks demo data; remove when real data is added
+}
+
+export interface Review {
+  name: string;        // guest first name + initial, e.g. "Mara L."
+  from: string;        // e.g. "Quezon City"
+  date: string;        // ISO month, e.g. "2026-10"
+  rating: number;      // 1-5
+  text: { en: string; tl: string };
+}
+
+export interface Attraction {
+  name: string;
+  kind: "beach" | "food" | "nature" | "shopping" | "activity" | "landmark";
+  distance: string;    // e.g. "5 min walk", "12 min drive"
+  description: { en: string; tl: string };
+}
+
+export interface PromoCode {
+  code: string;                    // uppercase, e.g. "WELCOME10"
+  kind: "percent" | "fixed";
+  value: number;                   // 10 = 10% or ₱10 off depending on kind
+  label: { en: string; tl: string };
+  minNights?: number;
+  validUntil?: string;             // ISO date inclusive
+  slugs?: string[];                // limit to certain homes; omit = all homes
 }

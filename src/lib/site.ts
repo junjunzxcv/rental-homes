@@ -7,4 +7,6 @@ export const site = {
   messenger: "https://m.me/your-page",
   instagram: "https://instagram.com/your-handle",
   facebook: "https://facebook.com/your-page",
+  /** WhatsApp number in international format, digits only (used for wa.me links). */
+  whatsapp: "639000000000",
 };
