@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
 import { properties } from "@/data/properties";
 import { T } from "@/i18n/T";
 
@@ -10,6 +12,9 @@ const bg = (() => {
 
 export default function NotFound() {
   return (
+    <>
+      <Header />
+      <main id="main" className="flex-1">
     <div className="relative isolate flex min-h-[80vh] items-center justify-center overflow-hidden bg-night px-5 py-28 text-pearl">
       <Image src={bg.src} alt="" fill sizes="100vw" className="-z-10 animate-kenburns object-cover opacity-35" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(12,21,20,0.55),rgba(12,21,20,0.95)_75%)]" />
@@ -43,5 +48,8 @@ export default function NotFound() {
         </div>
       </div>
     </div>
+      </main>
+      <Footer />
+    </>
   );
 }
