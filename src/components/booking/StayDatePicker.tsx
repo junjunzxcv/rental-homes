@@ -12,8 +12,8 @@ import {
   isRangeAvailable,
   nextBookedNight,
   nightsBetween,
-  stayErrorMessage,
 } from "@/lib/pricing";
+import { useBookingText } from "./useBookingText";
 
 export interface StayRange {
   from?: Date;
@@ -38,6 +38,7 @@ interface Props {
  */
 export default function StayDatePicker({ property, value, onChange, today, numberOfMonths = 1 }: Props) {
   const [message, setMessage] = useState<string | null>(null);
+  const { t, stayError } = useBookingText();
   const booked = useMemo(() => bookedNightMatcher(property), [property]);
   const minNights = property.pricing.minNights;
 
@@ -68,11 +69,11 @@ export default function StayDatePicker({ property, value, onChange, today, numbe
       return;
     }
     if (nightsBetween(from, day) < minNights) {
-      setMessage(stayErrorMessage(property, "min-nights") + " Pick a later check-out date.");
+      setMessage(`${stayError(property, "min-nights")} ${t("booking.picker.pickLater")}`);
       return;
     }
     if (!isRangeAvailable(property, from, day)) {
-      setMessage(stayErrorMessage(property, "unavailable"));
+      setMessage(stayError(property, "unavailable"));
       onChange({ from: isBookedNight(property, day) ? undefined : day, to: undefined });
       return;
     }
@@ -82,9 +83,11 @@ export default function StayDatePicker({ property, value, onChange, today, numbe
   const hint = message
     ? message
     : choosingCheckout
-      ? `Now pick your check-out date${minNights > 1 ? ` (minimum ${minNights} nights)` : ""}.`
+      ? minNights > 1
+        ? t("booking.picker.pickCheckOutMin", { n: minNights })
+        : t("booking.picker.pickCheckOut")
       : !value.from
-        ? "Pick your check-in date."
+        ? t("booking.picker.pickCheckIn")
         : null;
 
   return (
@@ -104,7 +107,7 @@ export default function StayDatePicker({ property, value, onChange, today, numbe
         modifiersClassNames={{ booked: "stay-booked" }}
       />
       <p
-        className={`mt-2 min-h-5 text-sm ${message ? "font-medium text-terracotta" : "text-ink-soft"}`}
+        className={`mt-3 min-h-5 text-sm ${message ? "font-medium text-[#9b3d2c]" : "text-ink-soft"}`}
         role="status"
         aria-live="polite"
       >

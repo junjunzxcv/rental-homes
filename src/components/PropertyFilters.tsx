@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Property } from "@/lib/types";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export type SortKey = "recommended" | "price-asc" | "price-desc" | "rating";
 
@@ -23,9 +24,9 @@ interface PropertyFiltersProps {
   priceSteps: number[];
 }
 
-const label = "block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft";
+const label = "block text-[10px] font-semibold uppercase tracking-[0.22em] text-gold";
 const control =
-  "mt-1.5 block h-11 w-full rounded-xl border border-line bg-shell px-3 text-sm text-ink transition-colors hover:border-ink-soft/40 focus:border-lagoon focus:outline-none focus:ring-2 focus:ring-lagoon/30 [color-scheme:light]";
+  "mt-1 block h-10 w-full cursor-pointer border-0 border-b border-line bg-transparent px-0 text-sm text-night transition-colors hover:border-gold focus:border-gold focus:outline-none focus:ring-0 [color-scheme:light]";
 
 const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;
 
@@ -35,6 +36,11 @@ const peso = (n: number) => `₱${n.toLocaleString("en-PH")}`;
  */
 export default function PropertyFilters({ values, cities, types, priceSteps }: PropertyFiltersProps) {
   const router = useRouter();
+  const { t } = useLanguage();
+  const typeLabel = (ty: string) => {
+    const s = t(`pages.type.${ty}`);
+    return s.startsWith("pages.") ? ty : s;
+  };
   const id = useId();
   const [pending, startTransition] = useTransition();
   // Check-in typed before a valid check-out: keep it locally until the range is complete.
@@ -64,21 +70,21 @@ export default function PropertyFilters({ values, cities, types, priceSteps }: P
 
   return (
     <form
-      aria-label="Filter homes"
+      aria-label={t("pages.filters.aria")}
       aria-busy={pending}
       onSubmit={(e) => e.preventDefault()}
-      className="rounded-2xl border border-line/70 bg-shell/60 p-4 sm:p-5"
+      className="rounded-2xl border border-gold/25 bg-pearl/75 px-5 py-4 shadow-[0_18px_50px_-30px_rgba(12,21,20,0.45)] backdrop-blur-md supports-[backdrop-filter]:bg-pearl/65 sm:px-6"
     >
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-3 md:grid-cols-4 xl:grid-cols-7">
         <div className="col-span-2 md:col-span-1">
-          <label htmlFor={`${id}-city`} className={label}>Destination</label>
+          <label htmlFor={`${id}-city`} className={label}>{t("pages.filters.destination")}</label>
           <select
             id={`${id}-city`}
             defaultValue={values.city}
             onChange={(e) => update({ city: e.target.value })}
             className={control}
           >
-            <option value="">Anywhere</option>
+            <option value="">{t("pages.filters.anywhere")}</option>
             {cities.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
@@ -86,7 +92,7 @@ export default function PropertyFilters({ values, cities, types, priceSteps }: P
         </div>
 
         <div>
-          <label htmlFor={`${id}-in`} className={label}>Check-in</label>
+          <label htmlFor={`${id}-in`} className={label}>{t("pages.filters.checkIn")}</label>
           <input
             id={`${id}-in`}
             type="date"
@@ -101,7 +107,7 @@ export default function PropertyFilters({ values, cities, types, priceSteps }: P
           />
         </div>
         <div>
-          <label htmlFor={`${id}-out`} className={label}>Check-out</label>
+          <label htmlFor={`${id}-out`} className={label}>{t("pages.filters.checkOut")}</label>
           <input
             id={`${id}-out`}
             type="date"
@@ -117,77 +123,77 @@ export default function PropertyFilters({ values, cities, types, priceSteps }: P
         </div>
 
         <div>
-          <label htmlFor={`${id}-guests`} className={label}>Guests</label>
+          <label htmlFor={`${id}-guests`} className={label}>{t("pages.filters.guests")}</label>
           <select
             id={`${id}-guests`}
             defaultValue={values.guests}
             onChange={(e) => update({ guests: e.target.value })}
             className={control}
           >
-            <option value="">Any</option>
+            <option value="">{t("pages.filters.any")}</option>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={String(n)}>{n}+ {n === 1 ? "guest" : "guests"}</option>
+              <option key={n} value={String(n)}>{t(n === 1 ? "pages.filters.guestOne" : "pages.filters.guestMany", { n })}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label htmlFor={`${id}-type`} className={label}>Type</label>
+          <label htmlFor={`${id}-type`} className={label}>{t("pages.filters.type")}</label>
           <select
             id={`${id}-type`}
             defaultValue={values.type}
             onChange={(e) => update({ type: e.target.value })}
             className={control}
           >
-            <option value="">All types</option>
-            {types.map((t) => (
-              <option key={t} value={t}>{t}</option>
+            <option value="">{t("pages.filters.allTypes")}</option>
+            {types.map((ty) => (
+              <option key={ty} value={ty}>{typeLabel(ty)}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label htmlFor={`${id}-price`} className={label}>Max / night</label>
+          <label htmlFor={`${id}-price`} className={label}>{t("pages.filters.maxPrice")}</label>
           <select
             id={`${id}-price`}
             defaultValue={values.maxPrice}
             onChange={(e) => update({ maxPrice: e.target.value })}
             className={control}
           >
-            <option value="">Any price</option>
+            <option value="">{t("pages.filters.anyPrice")}</option>
             {priceSteps.map((p) => (
-              <option key={p} value={String(p)}>Up to {peso(p)}</option>
+              <option key={p} value={String(p)}>{t("pages.filters.upTo", { price: peso(p) })}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label htmlFor={`${id}-sort`} className={label}>Sort by</label>
+          <label htmlFor={`${id}-sort`} className={label}>{t("pages.filters.sort")}</label>
           <select
             id={`${id}-sort`}
             defaultValue={values.sort}
             onChange={(e) => update({ sort: e.target.value as SortKey })}
             className={control}
           >
-            <option value="recommended">Recommended</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="rating">Top rated</option>
+            <option value="recommended">{t("pages.filters.sortRecommended")}</option>
+            <option value="price-asc">{t("pages.filters.sortPriceAsc")}</option>
+            <option value="price-desc">{t("pages.filters.sortPriceDesc")}</option>
+            <option value="rating">{t("pages.filters.sortRating")}</option>
           </select>
         </div>
       </div>
 
-      <div className="mt-4 flex min-h-6 items-center justify-between gap-3 text-sm">
+      <div className="mt-3 flex min-h-6 items-center justify-between gap-3 text-xs sm:text-sm">
         <p aria-live="polite" className="text-ink-soft">
-          {pending ? "Updating results…" : draftCheckIn && draftCheckIn !== values.checkIn ? "Pick a check-out date after check-in to check availability." : ""}
+          {pending ? t("pages.filters.updating") : draftCheckIn && draftCheckIn !== values.checkIn ? t("pages.filters.pickCheckout") : ""}
         </p>
         {hasFilters && (
           <button
             type="button"
             onClick={() => startTransition(() => router.replace("/properties", { scroll: false }))}
-            className="rounded-full px-3 py-1 font-medium text-lagoon underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon"
+            className="relative shrink-0 px-1 py-1 font-semibold uppercase tracking-[0.18em] text-emerald after:absolute after:inset-x-1 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 hover:after:scale-x-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
           >
-            Clear all filters
+            {t("pages.filters.clearAll")}
           </button>
         )}
       </div>

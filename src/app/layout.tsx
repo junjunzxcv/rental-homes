@@ -4,6 +4,7 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import ChatButton from "@/components/ChatButton";
 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["latin"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"] });
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <Footer />
-          {/* Floating chat button: <ChatButton /> from @/components/ChatButton (added by the pages agent) */}
+          <ChatButton />
         </LanguageProvider>
       </body>
     </html>

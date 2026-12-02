@@ -1,31 +1,56 @@
-/* Theme for react-day-picker calendars used in booking components (scoped to .stay-calendar). */
+/* Theme for react-day-picker calendars used in booking components (scoped to .stay-calendar).
+   Palette: "Midnight & Champagne" — emerald selection, champagne-gold today ring, struck-through booked nights. */
 .stay-calendar.rdp-root {
-  --rdp-accent-color: var(--color-lagoon);
-  --rdp-accent-background-color: var(--color-lagoon-tint);
-  --rdp-day-height: 40px;
-  --rdp-day-width: 40px;
+  --rdp-accent-color: var(--color-emerald);
+  --rdp-accent-background-color: var(--color-emerald-tint);
+  --rdp-day-height: 42px;
+  --rdp-day-width: 42px;
   --rdp-day_button-height: 38px;
   --rdp-day_button-width: 38px;
   --rdp-day_button-border-radius: 9999px;
-  --rdp-selected-border: 2px solid var(--color-lagoon);
-  --rdp-today-color: var(--color-terracotta);
-  --rdp-months-gap: 2.5rem;
-  --rdp-disabled-opacity: 0.45;
-  --rdp-range_middle-color: var(--color-ink);
-  color: var(--color-ink);
+  --rdp-selected-border: 1px solid var(--color-emerald);
+  --rdp-today-color: var(--color-night);
+  --rdp-months-gap: 2.75rem;
+  --rdp-disabled-opacity: 0.4;
+  --rdp-range_middle-color: var(--color-night);
+  --rdp-range_middle-background-color: var(--color-emerald-tint);
+  --rdp-range_start-color: var(--color-pearl);
+  --rdp-range_end-color: var(--color-pearl);
+  --rdp-range_start-date-background-color: var(--color-emerald);
+  --rdp-range_end-date-background-color: var(--color-emerald);
+  --rdp-nav_button-height: 2.25rem;
+  --rdp-nav_button-width: 2.25rem;
+  color: var(--color-night);
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .stay-calendar .rdp-month_caption {
-  font-family: var(--font-fraunces), Georgia, serif;
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+  padding-bottom: 0.5rem;
+}
+
+.stay-calendar .rdp-chevron {
+  fill: var(--color-gold);
+}
+.stay-calendar .rdp-button_previous,
+.stay-calendar .rdp-button_next {
+  border-radius: 9999px;
+  transition: background-color 0.3s ease;
+}
+.stay-calendar .rdp-button_previous:not(:disabled):hover,
+.stay-calendar .rdp-button_next:not(:disabled):hover {
+  background: var(--color-gold-tint);
 }
 
 .stay-calendar .rdp-weekday {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.18em;
   color: var(--color-ink-soft);
   opacity: 1;
 }
@@ -34,28 +59,39 @@
   font-size: inherit;
 }
 
+.stay-calendar .rdp-day_button {
+  transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
 .stay-calendar .rdp-day_button:focus-visible {
-  outline: 2px solid var(--color-terracotta);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-emerald);
+  outline-offset: 2px;
 }
 
 .stay-calendar .rdp-day:not(.rdp-disabled):not(.rdp-selected) .rdp-day_button:hover {
-  background: var(--color-lagoon-tint);
+  background: var(--color-gold-tint);
 }
 
-.stay-calendar .rdp-today:not(.rdp-outside) {
+/* Today: thin champagne-gold ring. */
+.stay-calendar .rdp-today:not(.rdp-outside) .rdp-day_button {
   font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--color-gold);
+}
+.stay-calendar .rdp-today.rdp-range_start .rdp-day_button,
+.stay-calendar .rdp-today.rdp-range_end .rdp-day_button {
+  box-shadow: inset 0 0 0 1.5px var(--color-gold), inset 0 0 0 3px var(--color-pearl);
 }
 
-/* Booked nights: greyed and struck through. */
+/* Booked nights: warm grey and struck through. */
 .stay-calendar .stay-booked:not(.rdp-range_end) .rdp-day_button {
   background: var(--color-booked);
   color: var(--color-ink-soft);
   text-decoration: line-through;
-  border-radius: 0.5rem;
+  text-decoration-color: var(--color-ink-soft);
+  border-radius: 0.6rem;
 }
 .stay-calendar .stay-booked.rdp-disabled {
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 /* Past days. */
@@ -71,8 +107,8 @@
 /* Smaller cells on very narrow screens. */
 @media (max-width: 380px) {
   .stay-calendar.rdp-root {
-    --rdp-day-height: 36px;
-    --rdp-day-width: 36px;
+    --rdp-day-height: 38px;
+    --rdp-day-width: 38px;
     --rdp-day_button-height: 34px;
     --rdp-day_button-width: 34px;
   }

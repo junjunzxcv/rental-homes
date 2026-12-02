@@ -16,6 +16,8 @@ export interface BookingRequestPayload {
   arrivalTime: string;
   specialRequests?: string;
   agreedToHouseRules: boolean;
+  /** Promo code the guest applied (uppercase). The server must re-validate it. */
+  promoCode?: string;
   /** Quoted total shown to the guest (server must recompute — never trust this). */
   quotedTotal: number;
 }

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import PropertyCard from "@/components/PropertyCard";
 import PropertyFilters, { type FilterValues, type SortKey } from "@/components/PropertyFilters";
 import { cities, properties } from "@/data/properties";
 import type { Property } from "@/lib/types";
+import Reveal from "@/components/motion/Reveal";
+import { T } from "@/i18n/T";
 
 export const metadata: Metadata = {
   title: "All homes",
@@ -76,54 +79,74 @@ async function Results({ searchParams }: { searchParams: Promise<SearchParams> }
 
   return (
     <>
-      <PropertyFilters key={key} values={filters} cities={cities} types={TYPES} priceSteps={PRICE_STEPS} />
+      <div className="sticky top-16 z-30 -mx-5 px-5 pt-3 sm:-mx-8 sm:px-8 md:top-20">
+        <PropertyFilters key={key} values={filters} cities={cities} types={TYPES} priceSteps={PRICE_STEPS} />
+      </div>
 
-      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm text-ink-soft" aria-live="polite">
-          <span className="font-semibold text-ink">{results.length}</span>{" "}
-          {results.length === 1 ? "home" : "homes"}
-          {filters.city && <> in {filters.city}</>}
+      <div className="mt-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-gold/30 pb-5">
+        <p className="font-display text-2xl text-night sm:text-3xl" aria-live="polite">
+          <span className="text-gold-gradient font-medium">{results.length}</span>{" "}
+          <T k={results.length === 1 ? "pages.list.homeOne" : "pages.list.homeMany"} />
+          {filters.city && (
+            <>
+              {" "}
+              <span className="italic">
+                <T k="pages.list.inCity" vars={{ city: filters.city }} />
+              </span>
+            </>
+          )}
           {filters.checkIn && (
-            <> available {formatDate(filters.checkIn)} – {formatDate(filters.checkOut)}</>
+            <span className="mt-1 block font-sans text-sm text-ink-soft">
+              <T k="pages.list.available" vars={{ from: formatDate(filters.checkIn), to: formatDate(filters.checkOut) }} />
+            </span>
           )}
         </p>
-        <p className="text-xs text-ink-soft">Nightly rates shown are weekday prices.</p>
+        <p className="text-xs uppercase tracking-[0.18em] text-ink-soft">
+          <T k="pages.list.weekdayNote" />
+        </p>
       </div>
 
       {results.length > 0 ? (
-        <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        <ul className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((p, i) => (
-            <li key={p.slug}>
+            <Reveal as="li" key={p.slug} delay={(i % 3) * 120}>
               <PropertyCard property={p} preload={i < 3} />
-            </li>
+            </Reveal>
           ))}
         </ul>
       ) : (
-        <div className="mt-6 rounded-2xl border border-dashed border-line bg-shell/60 px-6 py-16 text-center">
-          <svg viewBox="0 0 48 48" className="mx-auto h-12 w-12 text-terracotta" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M8 22 24 9l16 13" />
-            <path d="M13 19v19h22V19" />
-            <path d="m20 26 8 8M28 26l-8 8" />
-          </svg>
-          <h2 className="mt-4 font-display text-2xl text-ink">No homes match those filters</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-soft">
-            Try different dates, fewer guests or another destination — or message us and we&apos;ll help you find a fit.
-          </p>
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/properties"
-              className="inline-flex rounded-full bg-lagoon px-6 py-3 text-sm font-semibold text-shell hover:bg-lagoon-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon"
-            >
-              Clear filters
-            </Link>
-            <Link
-              href="/contact"
-              className="inline-flex rounded-full border border-line bg-shell px-6 py-3 text-sm font-semibold text-ink hover:border-ink-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon"
-            >
-              Contact us
-            </Link>
+        <Reveal variant="fade" className="relative mt-10 overflow-hidden rounded-[2rem] bg-night px-6 py-20 text-center text-pearl sm:py-24">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(176,141,87,0.22),transparent_60%)]"
+          />
+          <div className="relative">
+            <span aria-hidden="true" className="mx-auto block h-px w-16 bg-gold" />
+            <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-light">
+              <T k="pages.list.emptyEyebrow" />
+            </p>
+            <h2 className="mt-4 font-display text-4xl font-light leading-tight sm:text-5xl">
+              <T k="pages.list.emptyTitle" />
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-pearl/75">
+              <T k="pages.list.emptyBody" />
+            </p>
+            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/properties"
+                className="inline-flex rounded-full bg-gold px-7 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-night transition-colors duration-300 hover:bg-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light"
+              >
+                <T k="pages.list.clear" />
+              </Link>
+              <Link
+                href="/contact"
+                className="inline-flex rounded-full border border-pearl/30 px-7 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-pearl transition-colors duration-300 hover:border-gold-light hover:text-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light"
+              >
+                <T k="pages.list.contact" />
+              </Link>
+            </div>
           </div>
-        </div>
+        </Reveal>
       )}
     </>
   );
@@ -132,15 +155,15 @@ async function Results({ searchParams }: { searchParams: Promise<SearchParams> }
 function ResultsSkeleton() {
   return (
     <div aria-hidden="true">
-      <div className="h-[132px] animate-pulse rounded-2xl border border-line/70 bg-shell/60" />
-      <div className="mt-8 h-5 w-40 animate-pulse rounded bg-line/60" />
-      <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+      <div className="mt-3 h-[124px] animate-pulse rounded-2xl border border-gold/20 bg-pearl/60" />
+      <div className="mt-12 h-8 w-48 animate-pulse rounded bg-line/60" />
+      <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="overflow-hidden rounded-2xl border border-line/70 bg-shell">
-            <div className="aspect-[4/3] animate-pulse bg-lagoon-tint" />
-            <div className="space-y-3 p-5">
+          <div key={i}>
+            <div className="aspect-[4/5] animate-pulse rounded-[2rem] bg-emerald-tint" />
+            <div className="space-y-3 pt-5">
               <div className="h-3 w-1/3 animate-pulse rounded bg-line/70" />
-              <div className="h-5 w-2/3 animate-pulse rounded bg-line/70" />
+              <div className="h-6 w-2/3 animate-pulse rounded bg-line/70" />
               <div className="h-3 w-1/2 animate-pulse rounded bg-line/70" />
             </div>
           </div>
@@ -150,21 +173,39 @@ function ResultsSkeleton() {
   );
 }
 
+const bandImage = properties.find((p) => p.slug === "casa-alon-siargao")?.images[0] ?? properties[0].images[0];
+
 export default function PropertiesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
-    <div className="mx-auto max-w-7xl px-5 pb-20 pt-10 sm:px-8 md:pt-14">
-      <header className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-terracotta">Our homes</p>
-        <h1 className="mt-3 font-display text-4xl tracking-tight text-ink sm:text-5xl">
-          Find your place to stay
-        </h1>
-        <p className="mt-4 text-lg text-ink-soft">
-          {properties.length} private homes across {cities.length} destinations. Filter by dates to see
-          what&apos;s open, then book directly with the owner.
-        </p>
+    <div>
+      <header className="relative isolate flex min-h-[22rem] items-end overflow-hidden bg-night text-pearl sm:min-h-[28rem] md:min-h-[32rem]">
+        <Image
+          src={bandImage.src}
+          alt=""
+          fill
+          preload
+          sizes="100vw"
+          unoptimized={bandImage.src.endsWith(".svg")}
+          className="-z-10 animate-kenburns object-cover"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/55 to-night/20" />
+        <div className="mx-auto w-full max-w-7xl px-5 pb-14 pt-24 sm:px-8 md:pb-20">
+          <p className="flex animate-fade-up items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-light">
+            <span aria-hidden="true" className="h-px w-10 bg-gold-light" />
+            <T k="pages.list.eyebrow" />
+          </p>
+          <h1 className="mt-5 max-w-3xl animate-fade-up font-display text-5xl font-light leading-[1.02] tracking-tight [animation-delay:120ms] sm:text-6xl md:text-7xl lg:text-8xl">
+            <T k="pages.list.titleA" /> <em className="text-gold-gradient">
+              <T k="pages.list.titleB" />
+            </em>
+          </h1>
+          <p className="mt-6 max-w-xl animate-fade-up text-base text-pearl/80 [animation-delay:240ms] sm:text-lg">
+            <T k="pages.list.intro" vars={{ homes: properties.length, cities: cities.length }} />
+          </p>
+        </div>
       </header>
 
-      <div className="mt-10">
+      <div className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <Suspense fallback={<ResultsSkeleton />}>
           <Results searchParams={searchParams} />
         </Suspense>

@@ -7,7 +7,8 @@
  * may check in on a booked range's `end` day and check out on a booked range's `start` day.
  */
 import { addDays, differenceInCalendarDays, format, isValid, parseISO, startOfDay } from "date-fns";
-import type { Property } from "@/lib/types";
+import type { PromoCode, Property } from "@/lib/types";
+import { longStayTiers, promoCodes } from "@/data/promos";
 
 export type DateInput = Date | string;
 
@@ -49,27 +50,106 @@ export function eachNight(checkIn: DateInput, checkOut: DateInput): Date[] {
   return Array.from({ length: n }, (_, i) => addDays(a, i));
 }
 
+export type LineItemKind = "weekday" | "weekend" | "cleaning" | "longStay" | "promo";
+
 export interface LineItem {
+  /** English label (kept for backwards compatibility; the UI translates from `kind` + fields). */
   label: string;
+  /** Positive for charges, NEGATIVE for discounts. */
   amount: number;
+  kind?: LineItemKind;
+  /** Number of nights (weekday / weekend items). */
+  count?: number;
+  /** Nightly rate (weekday / weekend items). */
+  rate?: number;
+  /** Percent off (long-stay and percent promo items). */
+  percent?: number;
+  /** Promo code (promo items). */
+  code?: string;
+  /** Bilingual label from data (long-stay tier / promo label). */
+  labels?: { en: string; tl: string };
+}
+
+export type PromoStatus = "ok" | "invalid" | "expired" | "minNights" | "notForThisHome";
+
+export interface PromoResult {
+  /** Normalised (trimmed, uppercased) code as entered. */
+  code: string;
+  status: PromoStatus;
+  /** The matching promo (set when the code exists, even if it can't be used for this stay). */
+  promo?: PromoCode;
+  /** Peso amount taken off (0 unless status is "ok" and dates are chosen). */
+  discount: number;
+}
+
+export interface QuoteOptions {
+  promoCode?: string | null;
 }
 
 export interface Quote {
   nights: number;
   weekdayNights: number;
   weekendNights: number;
+  /** Nightly total BEFORE discounts. */
   nightlyTotal: number;
   cleaningFee: number;
+  /** Automatic long-stay discount (positive peso amount). */
+  longStayDiscount: number;
+  /** The long-stay tier that applied, if any. */
+  longStayTier?: LongStayTier;
+  /** Promo code discount (positive peso amount). */
+  promoDiscount: number;
+  /** Promo validation result — undefined when no code was given. */
+  promo?: PromoResult;
+  /** Discount line items only (negative amounts). Also included in `lineItems`. */
+  discounts: LineItem[];
+  /** nightlyTotal − discounts + cleaningFee. Never below 0. */
   total: number;
   lineItems: LineItem[];
 }
+
+export type LongStayTier = (typeof longStayTiers)[number];
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const peso = (n: number) =>
   new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(n);
 
-/** Price a stay. Returns a zero quote when the dates are invalid. */
-export function quote(property: Property, checkIn: DateInput, checkOut: DateInput): Quote {
+/** Highest long-stay tier matching the number of nights, if any. */
+export function longStayTierFor(nights: number): LongStayTier | undefined {
+  return [...longStayTiers].sort((a, b) => b.minNights - a.minNights).find((t) => nights >= t.minNights);
+}
+
+export const normalizePromoCode = (code: string | null | undefined) => (code ?? "").trim().toUpperCase();
+
+/**
+ * Check a promo code for a home and stay (without computing the discount).
+ * When the stay dates are unknown (`nights` 0 / no check-in) only existence and home are checked.
+ */
+export function validatePromoCode(
+  property: Property,
+  code: string,
+  checkIn?: DateInput | null,
+  nights = 0,
+): { status: PromoStatus; promo?: PromoCode } {
+  const normalized = normalizePromoCode(code);
+  const promo = promoCodes.find((p) => p.code.toUpperCase() === normalized);
+  if (!normalized || !promo) return { status: "invalid" };
+  if (promo.slugs && promo.slugs.length > 0 && !promo.slugs.includes(property.slug)) {
+    return { status: "notForThisHome", promo };
+  }
+  const start = toDate(checkIn ?? undefined);
+  if (promo.validUntil && start && toISODate(start) > promo.validUntil) return { status: "expired", promo };
+  if (promo.minNights && nights > 0 && nights < promo.minNights) return { status: "minNights", promo };
+  return { status: "ok", promo };
+}
+
+/**
+ * Price a stay. Returns a zero quote when the dates are invalid.
+ * - Long-stay discount: highest matching tier, % off the nightly total (never the cleaning fee).
+ * - Promo code (optional): percent applies to the nightly total after the long-stay discount;
+ *   fixed takes pesos off that same amount. Discounts never push the nightly total below 0.
+ */
+export function quote(property: Property, checkIn: DateInput, checkOut: DateInput, options: QuoteOptions = {}): Quote {
   const nights = eachNight(checkIn, checkOut);
   const weekendNights = nights.filter((d) => isWeekendNight(d)).length;
   const weekdayNights = nights.length - weekendNights;
@@ -82,12 +162,65 @@ export function quote(property: Property, checkIn: DateInput, checkOut: DateInpu
 
   const lineItems: LineItem[] = [];
   if (weekdayNights > 0) {
-    lineItems.push({ label: `${peso(nightly)} × ${plural(weekdayNights, "weeknight")}`, amount: weekdayTotal });
+    lineItems.push({
+      kind: "weekday",
+      label: `${peso(nightly)} × ${plural(weekdayNights, "weeknight")}`,
+      amount: weekdayTotal,
+      count: weekdayNights,
+      rate: nightly,
+    });
   }
   if (weekendNights > 0) {
-    lineItems.push({ label: `${peso(weekend)} × ${plural(weekendNights, "weekend night")}`, amount: weekendTotal });
+    lineItems.push({
+      kind: "weekend",
+      label: `${peso(weekend)} × ${plural(weekendNights, "weekend night")}`,
+      amount: weekendTotal,
+      count: weekendNights,
+      rate: weekend,
+    });
   }
-  if (cleaningFee > 0) lineItems.push({ label: "Cleaning fee", amount: cleaningFee });
+
+  const discounts: LineItem[] = [];
+
+  // (a) automatic long-stay discount
+  const longStayTier = nights.length > 0 ? longStayTierFor(nights.length) : undefined;
+  const longStayDiscount = longStayTier ? Math.round((nightlyTotal * longStayTier.percent) / 100) : 0;
+  if (longStayTier && longStayDiscount > 0) {
+    discounts.push({
+      kind: "longStay",
+      label: `${longStayTier.label.en} (${longStayTier.percent}% off)`,
+      amount: -longStayDiscount,
+      percent: longStayTier.percent,
+      labels: longStayTier.label,
+    });
+  }
+
+  // (b) optional promo code
+  let promo: PromoResult | undefined;
+  let promoDiscount = 0;
+  const code = normalizePromoCode(options.promoCode);
+  if (code) {
+    const { status, promo: match } = validatePromoCode(property, code, checkIn, nights.length);
+    if (status === "ok" && match && nights.length > 0) {
+      const base = Math.max(0, nightlyTotal - longStayDiscount);
+      const raw = match.kind === "percent" ? Math.round((base * match.value) / 100) : match.value;
+      promoDiscount = Math.min(base, Math.max(0, raw));
+      if (promoDiscount > 0) {
+        discounts.push({
+          kind: "promo",
+          label: match.kind === "percent" ? `Promo ${match.code} (${match.value}% off)` : `Promo ${match.code}`,
+          amount: -promoDiscount,
+          percent: match.kind === "percent" ? match.value : undefined,
+          code: match.code,
+          labels: match.label,
+        });
+      }
+    }
+    promo = { code, status, promo: match, discount: promoDiscount };
+  }
+
+  lineItems.push(...discounts);
+  if (cleaningFee > 0) lineItems.push({ kind: "cleaning", label: "Cleaning fee", amount: cleaningFee });
 
   return {
     nights: nights.length,
@@ -95,7 +228,12 @@ export function quote(property: Property, checkIn: DateInput, checkOut: DateInpu
     weekendNights,
     nightlyTotal,
     cleaningFee,
-    total: nightlyTotal + cleaningFee,
+    longStayDiscount,
+    longStayTier,
+    promoDiscount,
+    promo,
+    discounts,
+    total: Math.max(0, nightlyTotal - longStayDiscount - promoDiscount + cleaningFee),
     lineItems,
   };
 }

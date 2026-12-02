@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { cities } from "@/data/properties";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface SearchBarProps {
   defaultCity?: string;
@@ -12,11 +13,11 @@ interface SearchBarProps {
   className?: string;
 }
 
-const fieldLabel = "block text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft";
+const fieldLabel = "block text-[10px] font-semibold uppercase tracking-[0.22em] text-gold";
 const fieldInput =
-  "mt-1 block w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-soft/70 [color-scheme:light]";
+  "mt-1.5 block w-full bg-transparent text-[15px] text-night outline-none placeholder:text-ink-soft/70 [color-scheme:light]";
 const fieldWrap =
-  "rounded-xl px-4 py-3 transition-colors hover:bg-sand/70 focus-within:bg-sand/70 focus-within:ring-2 focus-within:ring-lagoon";
+  "relative rounded-2xl px-5 py-3.5 transition-colors duration-300 hover:bg-pearl/70 focus-within:bg-pearl focus-within:ring-1 focus-within:ring-gold lg:rounded-full lg:px-6";
 
 export default function SearchBar({
   defaultCity = "",
@@ -25,6 +26,7 @@ export default function SearchBar({
   defaultCheckOut = "",
   className = "",
 }: SearchBarProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const id = useId();
   const [city, setCity] = useState(defaultCity);
@@ -36,11 +38,11 @@ export default function SearchBar({
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if ((checkIn && !checkOut) || (!checkIn && checkOut)) {
-      setError("Please choose both check-in and check-out dates, or leave both empty.");
+      setError(t("home.search.errBoth"));
       return;
     }
     if (checkIn && checkOut && checkOut <= checkIn) {
-      setError("Check-out must be after check-in.");
+      setError(t("home.search.errOrder"));
       return;
     }
     setError("");
@@ -57,15 +59,15 @@ export default function SearchBar({
   return (
     <form
       role="search"
-      aria-label="Find a home"
+      aria-label={t("home.search.label")}
       onSubmit={onSubmit}
-      className={`rounded-2xl border border-line/70 bg-shell p-2 shadow-[0_24px_60px_-24px_rgba(29,43,42,0.35)] ${className}`}
+      className={`rounded-[2rem] border border-pearl/50 bg-pearl/80 p-2 shadow-[0_30px_80px_-30px_rgba(12,21,20,0.55)] backdrop-blur-xl backdrop-saturate-150 lg:rounded-full ${className}`}
       noValidate
     >
-      <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto] lg:items-center">
+      <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.8fr_auto] lg:items-center lg:divide-x lg:divide-line/80">
         <div className={fieldWrap}>
           <label htmlFor={`${id}-city`} className={fieldLabel}>
-            Destination
+            {t("home.search.destination")}
           </label>
           <select
             id={`${id}-city`}
@@ -73,7 +75,7 @@ export default function SearchBar({
             onChange={(e) => setCity(e.target.value)}
             className={`${fieldInput} cursor-pointer appearance-none`}
           >
-            <option value="">Anywhere</option>
+            <option value="">{t("home.search.anywhere")}</option>
             {cities.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -83,7 +85,7 @@ export default function SearchBar({
         </div>
         <div className={fieldWrap}>
           <label htmlFor={`${id}-in`} className={fieldLabel}>
-            Check-in
+            {t("home.search.checkIn")}
           </label>
           <input
             id={`${id}-in`}
@@ -98,7 +100,7 @@ export default function SearchBar({
         </div>
         <div className={fieldWrap}>
           <label htmlFor={`${id}-out`} className={fieldLabel}>
-            Check-out
+            {t("home.search.checkOut")}
           </label>
           <input
             id={`${id}-out`}
@@ -111,7 +113,7 @@ export default function SearchBar({
         </div>
         <div className={fieldWrap}>
           <label htmlFor={`${id}-guests`} className={fieldLabel}>
-            Guests
+            {t("home.search.guests")}
           </label>
           <input
             id={`${id}-guests`}
@@ -126,16 +128,17 @@ export default function SearchBar({
         </div>
         <button
           type="submit"
-          className="m-1 inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-lagoon px-7 text-base font-semibold text-shell transition-colors hover:bg-lagoon-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon sm:col-span-2 lg:col-span-1"
+          className="group relative m-1 inline-flex h-14 items-center justify-center gap-2.5 overflow-hidden rounded-full bg-emerald px-8 text-sm font-semibold uppercase tracking-[0.16em] text-pearl transition-colors duration-500 hover:text-night focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:col-span-2 lg:col-span-1 lg:border-0"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <span aria-hidden="true" className="absolute inset-0 -translate-x-full bg-gold transition-transform duration-500 ease-out group-hover:translate-x-0" />
+          <svg viewBox="0 0 24 24" className="relative h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="m16 16 4 4" />
           </svg>
-          Search
+          <span className="relative">{t("home.search.submit")}</span>
         </button>
       </div>
-      <p role="alert" aria-live="polite" className={error ? "px-4 pb-2 pt-1 text-sm text-terracotta" : "sr-only"}>
+      <p role="alert" aria-live="polite" className={error ? "px-5 pb-2 pt-1 text-sm font-medium text-emerald" : "sr-only"}>
         {error}
       </p>
     </form>

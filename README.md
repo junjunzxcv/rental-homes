@@ -4,14 +4,34 @@ A multi-property short-term rental website for a family-run collection of vacati
 (Siargao, Baguio, Taguig/BGC, Batangas, Tagaytay and Cebu). Guests can browse homes, view photo galleries and
 availability calendars, see transparent pricing, and send a booking request directly to the owner.
 
-> **Demo content:** all homes, photos, prices, names and contact details are **placeholders**. Replace them before
-> launch (see [Editing homes](#editing-homes) and [Brand & contact](#brand--contact)).
+> **Demo content:** all homes, prices, names, reviews and contact details are **placeholders**. The photos are
+> **sample images from [Unsplash](https://unsplash.com)** (free under the Unsplash License) standing in until the
+> owner's own photos arrive. Replace everything before launch (see [Editing homes](#editing-homes) and
+> [Brand & contact](#brand--contact)).
+
+## Features
+
+| Feature | What it does | Where to edit |
+| ------- | ------------ | ------------- |
+| **Luxury design** | "Midnight & Champagne" palette, Cormorant Garamond + Manrope fonts, scroll-reveal and parallax effects (respects reduced motion) | Colors, fonts and animations: `src/app/globals.css`; effects: `src/components/motion/` |
+| **English / Tagalog switch** | Language toggle in the header; the choice is remembered in the browser | All UI text: `src/i18n/dict/*.ts` (`common`, `home`, `property`, `booking`, `pages`) — each key has an `en` and `tl` value |
+| **Guest reviews** | Star ratings and written reviews on each home's page | `reviewsBySlug` in `src/data/extras.ts` |
+| **Maps** | A map of each home's location | `coordinates` (and `location.mapQuery`) on each home in `src/data/properties.ts` |
+| **Nearby attractions** | Beaches, restaurants and sights near each home, with approximate distances | `attractionsBySlug` in `src/data/extras.ts` |
+| **Floating chat button** | Bottom-right button that opens Messenger or WhatsApp (with a ready-made greeting) | `messenger` and `whatsapp` in `src/lib/site.ts`; button text in `src/i18n/dict/pages.ts` (`pages.chat.*`) |
+| **Promo codes** | Guests enter a code (e.g. `WELCOME10`) when booking; percent or fixed discounts, optional minimum nights and expiry date | `promoCodes` in `src/data/promos.ts` |
+| **Long-stay discounts** | Applied automatically: 10% off 7+ nights, 20% off 28+ nights (nightly total only, not the cleaning fee) | `longStayTiers` in `src/data/promos.ts` |
+| **Availability & booking requests** | Calendars with booked dates, live price breakdown, booking request form | `bookedRanges` in `src/data/properties.ts`; pricing logic in `src/lib/pricing.ts` |
+| **Contact page & FAQ** | Contact details (email, phone, WhatsApp, Messenger, social), inquiry form, FAQ | Contact details: `src/lib/site.ts`; FAQ text: `pages.faq.*` in `src/i18n/dict/pages.ts` |
+
+Promo codes are currently checked in the browser only. Once bookings are saved on a server, the server must re-check
+them.
 
 ## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, `cacheComponents` enabled) with React 19 and TypeScript
 - [Tailwind CSS v4](https://tailwindcss.com) — design tokens live in `src/app/globals.css`
-- Fonts: Fraunces (headlines) and Inter (body) via `next/font`
+- Fonts: Cormorant Garamond (headlines) and Manrope (body) via `next/font`
 - `react-day-picker` + `date-fns` for the date picker and availability calendars
 - No database yet — all data lives in TypeScript files (see [Roadmap](#roadmap--not-built-yet))
 
@@ -49,8 +69,12 @@ src/
     layout.tsx            Root layout (fonts, header, footer, metadata)
     globals.css           Tailwind + design tokens (colors, fonts)
   components/             UI components (layout/, property/, booking/, cards, forms)
-  data/properties.ts      ← The homes: names, prices, photos, booked dates
-  lib/                    Shared types, site settings, pricing and formatting helpers
+  components/motion/      Scroll reveal, parallax and count-up effects
+  data/properties.ts      ← The homes: names, prices, photos, booked dates, map coordinates
+  data/extras.ts          ← Reviews, nearby attractions and Tagalog descriptions per home
+  data/promos.ts          ← Promo codes and long-stay discount tiers
+  i18n/dict/              ← All English / Tagalog UI text
+  lib/                    Shared types, site settings (site.ts), pricing and formatting helpers
 public/
   placeholders/<slug>/    Generated placeholder illustrations (1–6.svg)
   properties/<slug>/      ← Put real photos here
@@ -106,8 +130,9 @@ Roadmap), update this list by hand whenever a booking is confirmed, then redeplo
 
 ## Brand & contact
 
-The brand name, tagline, email, phone, and Messenger / Instagram / Facebook links are in **`src/lib/site.ts`** and
-are used across the header, footer, contact page and booking flow. Colors and fonts are set in
+The brand name, tagline, email, phone, WhatsApp number (international format, digits only, e.g. `639171234567`) and
+Messenger / Instagram / Facebook links are in **`src/lib/site.ts`** and are used across the header, footer, chat
+button, contact page and booking flow. Colors and fonts are set in
 `src/app/globals.css` (`@theme` block) and `src/app/layout.tsx`. Page titles and the site description are in the
 `metadata` export of `src/app/layout.tsx`.
 

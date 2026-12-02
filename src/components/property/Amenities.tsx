@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Amenity } from "@/lib/types";
+import { T } from "@/i18n/T";
 
 /** Human labels and line icons (24px, stroke = currentColor) for every amenity. */
 export const amenityMeta: Record<Amenity, { label: string; icon: ReactNode }> = {
@@ -152,7 +153,7 @@ export function AmenityIcon({ amenity, className = "h-5 w-5" }: { amenity: Ameni
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.3"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -164,13 +165,15 @@ export function AmenityIcon({ amenity, className = "h-5 w-5" }: { amenity: Ameni
 
 export default function Amenities({ amenities }: { amenities: Amenity[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 border-t border-line sm:grid-cols-2 sm:gap-x-10">
       {amenities.map((a) => (
-        <li key={a} className="flex items-center gap-4 text-ink">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lagoon-tint text-lagoon">
-            <AmenityIcon amenity={a} />
+        <li key={a} className="group flex items-center gap-5 border-b border-line py-4 text-night">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold transition-colors duration-500 group-hover:border-gold group-hover:bg-gold-tint">
+            <AmenityIcon amenity={a} className="h-[1.3rem] w-[1.3rem]" />
           </span>
-          <span>{amenityMeta[a].label}</span>
+          <span className="text-[0.95rem] tracking-wide">
+            <T k={`property.amenity.${a}`} />
+          </span>
         </li>
       ))}
     </ul>
