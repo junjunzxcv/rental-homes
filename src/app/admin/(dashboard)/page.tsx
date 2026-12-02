@@ -1,5 +1,8 @@
-import { PageHeader } from "@/admin/ui";
+import type { Metadata } from "next";
+import Overview from "@/admin/overview/Overview";
+
+export const metadata: Metadata = { title: "Overview" };
 
 export default function Page() {
-  return <PageHeader title="Overview" description="Coming soon" />;
+  return <Overview />;
 }

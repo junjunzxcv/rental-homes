@@ -8,6 +8,12 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { properties } from "@/data/properties";
 import { promoCodes, longStayTiers } from "@/data/promos";
 import { reviewsBySlug } from "@/data/extras";
+
+const SAMPLE_REPLIES = [
+  "Salamat, {name}! It was a joy hosting you. Come back anytime.",
+  "Thank you so much, {name}. We're happy the place felt like home. See you again!",
+  "Maraming salamat, {name}! Your kind words mean a lot to our team.",
+];
 import type { PromoCode, Review } from "@/lib/types";
 import { demoBlocks, demoBookings, demoGuests, type DemoBlock, type DemoBooking, type DemoGuest } from "./demoData";
 
@@ -61,7 +67,7 @@ const initialState = (): AdminState => ({
   })),
   promos: promoCodes.map((p, i) => ({ ...p, id: `promo-${i + 1}`, active: true, uses: demoBookings.filter((b) => b.promoCode === p.code).length })),
   longStay: longStayTiers,
-  reviews: Object.entries(reviewsBySlug).flatMap(([slug, list]) => list.map((r, i) => ({ ...r, slug, id: `${slug}-${i}` }))),
+  reviews: Object.entries(reviewsBySlug).flatMap(([slug, list]) => list.map((r, i) => ({ ...r, slug, id: `${slug}-${i}`, reply: i >= 2 ? SAMPLE_REPLIES[i % SAMPLE_REPLIES.length].replace("{name}", r.name.split(" ")[0]) : undefined }))),
   staff: [
     { id: "s1", name: "Maria Santos", email: "owner@example.com", role: "Owner", active: true },
     { id: "s2", name: "Jun Dela Cruz", email: "manager@example.com", role: "Manager", active: true },

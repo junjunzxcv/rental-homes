@@ -1,5 +1,13 @@
-import { PageHeader } from "@/admin/ui";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import BookingsScreen from "@/admin/bookings/BookingsScreen";
 
-export default function Page() {
-  return <PageHeader title="Bookings" description="Coming soon" />;
+export const metadata: Metadata = { title: "Booking requests" };
+
+export default function BookingsPage() {
+  return (
+    <Suspense fallback={<div className="h-[640px] animate-pulse rounded-3xl bg-pearl" aria-hidden="true" />}>
+      <BookingsScreen />
+    </Suspense>
+  );
 }

@@ -1,5 +1,8 @@
-import { PageHeader } from "@/admin/ui";
+import type { Metadata } from "next";
+import GuestsScreen from "@/admin/guests/GuestsScreen";
 
-export default function Page() {
-  return <PageHeader title="Guests" description="Coming soon" />;
+export const metadata: Metadata = { title: "Guests" };
+
+export default function GuestsPage() {
+  return <GuestsScreen />;
 }

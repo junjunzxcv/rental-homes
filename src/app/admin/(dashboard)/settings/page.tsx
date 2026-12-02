@@ -1,5 +1,8 @@
-import { PageHeader } from "@/admin/ui";
+import type { Metadata } from "next";
+import SettingsScreen from "@/admin/settings/SettingsScreen";
+
+export const metadata: Metadata = { title: "Settings" };
 
 export default function Page() {
-  return <PageHeader title="Settings" description="Coming soon" />;
+  return <SettingsScreen />;
 }

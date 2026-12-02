@@ -1,5 +1,8 @@
-import { PageHeader } from "@/admin/ui";
+import type { Metadata } from "next";
+import CalendarScreen from "@/admin/calendar/CalendarScreen";
+
+export const metadata: Metadata = { title: "Calendar" };
 
 export default function Page() {
-  return <PageHeader title="Calendar" description="Coming soon" />;
+  return <CalendarScreen />;
 }
