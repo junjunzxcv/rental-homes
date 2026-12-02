@@ -6,8 +6,26 @@
 import type { Property, PropertyImage } from "@/lib/types";
 
 const rooms = ["Exterior", "Living room", "Bedroom", "Kitchen", "Bathroom", "View"] as const;
+/**
+ * SAMPLE PHOTOS from Unsplash (free to use under the Unsplash License) — stand-ins until the
+ * client's own photos arrive. To use real photos: put them in /public/properties/<slug>/ and
+ * replace the list for that home with local paths, e.g. "/properties/casa-alon-siargao/1.jpg".
+ */
+const samplePhotos: Record<string, string[]> = {
+  "casa-alon-siargao": ["1745761320791-5ae142edee8c", "1721222203415-69033eaf3bd1", "1616486029423-aaa4789e8c9a", "1556912173-3bb406ef7e77", "1584622650111-993a426fbf0a", "1695051702427-1c24ce3682e7"],
+  "pine-ridge-cabin-baguio": ["1725304578757-7fed2a612431", "1633330977020-2bdfb8530cc2", "1586105251261-72a756497a11", "1656402887556-e727ffe1f6d7", "1733426107854-ee00a25d72a7", "1583606638441-b9c746100447"],
+  "the-loft-bgc": ["1769053273416-2beaa2883987", "1633505899118-4ca6bd143043", "1566665797739-1674de7a421a", "1588854337236-6889d631faa8", "1742134131017-44d377a611b1", "1588458977838-bdf7b9d8700e"],
+  "bahay-kubo-retreat-batangas": ["1499793983690-e29da59ef1c2", "1618221195710-dd6b41faaea6", "1595526114035-0d45ed16cfbf", "1771372125074-5c7c4332095f", "1781344334947-60c704bafd51", "1531761535209-180857e963b9"],
+  "lakeview-house-tagaytay": ["1766603636700-e9d80473f40f", "1628744876497-eb30460be9f6", "1770941633927-b7a15557e0e1", "1771371854543-bb274762389e", "1776525433347-13ffc965601a", "1760982274405-5f3286a46a37"],
+  "coral-townhouse-cebu": ["1625283518755-6047df2fb180", "1567767292278-a4f21aa2d36e", "1560185893-a55cbc8c57e8", "1507089947368-19c1da9775ae", "1631889993959-41b4e9c6e3c5", "1764099906694-966ae25c748b"],
+};
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=80`;
+
 const placeholderImages = (slug: string): PropertyImage[] =>
-  rooms.map((room, i) => ({ src: `/placeholders/${slug}/${i + 1}.svg`, alt: room, room }));
+  rooms.map((room, i) => {
+    const id = samplePhotos[slug]?.[i];
+    return { src: id ? unsplash(id) : `/placeholders/${slug}/${i + 1}.svg`, alt: room, room };
+  });
 
 export const properties: Property[] = [
   {
