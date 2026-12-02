@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProperty, properties } from "@/data/properties";
+import { getAttractions, getReviews } from "@/data/extras";
 import { formatPHP } from "@/lib/format";
-import type { Property } from "@/lib/types";
 import Gallery from "@/components/property/Gallery";
 import Amenities from "@/components/property/Amenities";
+import Reviews, { Stars } from "@/components/property/Reviews";
+import LocationMap from "@/components/property/LocationMap";
+import Nearby from "@/components/property/Nearby";
+import SectionNav from "@/components/property/SectionNav";
+import { PropertyDescription, PropertyHighlights, PropertyTagline } from "@/components/property/PropertyCopy";
 import BookingWidget from "@/components/booking/BookingWidget";
 import AvailabilityCalendar from "@/components/booking/AvailabilityCalendar";
 import PropertyCard from "@/components/PropertyCard";
+import Reveal from "@/components/motion/Reveal";
+import { T } from "@/i18n/T";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,63 +27,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const property = getProperty(slug);
   if (!property) return { title: "Home not found" };
-
   const { location } = property;
   const description = `${property.tagline}. ${property.type} for up to ${property.capacity.guests} guests in ${location.area}, ${location.city}. From ${formatPHP(property.pricing.nightly)} per night.`;
   const cover = property.images[0];
-
   return {
     title: `${property.name} · ${location.city}`,
     description,
-    openGraph: {
-      title: property.name,
-      description,
-      type: "website",
-      images: cover ? [{ url: cover.src, alt: cover.alt }] : undefined,
-    },
+    openGraph: { title: property.name, description, type: "website", images: cover ? [{ url: cover.src, alt: cover.alt }] : undefined },
   };
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-function SectionHeading({ id, children }: { id?: string; children: React.ReactNode }) {
+function Eyebrow({ k }: { k: string }) {
   return (
-    <h2 id={id} className="font-display text-2xl font-medium tracking-tight text-ink sm:text-[1.75rem]">
-      {children}
+    <p className="flex items-center gap-3 text-[0.68rem] font-semibold uppercase tracking-[0.3em] text-gold">
+      <span className="h-px w-8 bg-gold/60" aria-hidden="true" />
+      <T k={k} />
+    </p>
+  );
+}
+
+function Heading({ k, vars }: { k: string; vars?: Record<string, string | number> }) {
+  return (
+    <h2 className="mt-3 font-display text-4xl font-normal leading-tight tracking-tight text-night sm:text-5xl">
+      <T k={k} vars={vars} />
     </h2>
   );
 }
 
-function Star({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" />
-    </svg>
-  );
-}
-
-function Fact({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-shell px-4 py-3">
-      <span className="text-lagoon">{icon}</span>
-      <div className="leading-tight">
-        <dt className="text-xs uppercase tracking-wider text-ink-soft">{label}</dt>
-        <dd className="font-medium text-ink">{value}</dd>
-      </div>
-    </div>
-  );
-}
-
-const iconProps = {
-  viewBox: "0 0 24 24",
-  className: "h-5 w-5",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.6,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-  "aria-hidden": true,
-};
+const Hairline = () => <div className="my-14 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent sm:my-20" aria-hidden="true" />;
 
 export default async function PropertyPage({ params }: Props) {
   const { slug } = await params;
@@ -84,310 +62,202 @@ export default async function PropertyPage({ params }: Props) {
   if (!property) notFound();
 
   const { location, capacity, pricing } = property;
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.mapQuery)}`;
-  const more = moreHomes(property);
+  const reviews = getReviews(slug);
+  const attractions = getAttractions(slug);
+  const more = properties.filter((p) => p.slug !== slug).slice(0, 3);
+
+  const facts = [
+    { k: "property.fact.guests", v: <T k="property.fact.guestsValue" vars={{ n: capacity.guests }} /> },
+    { k: "property.fact.bedrooms", v: capacity.bedrooms },
+    { k: "property.fact.beds", v: capacity.beds },
+    { k: "property.fact.baths", v: capacity.baths },
+  ];
 
   return (
-    <main className="flex-1 pb-28 lg:pb-0">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="pt-6 text-sm text-ink-soft">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            <li>
-              <Link href="/" className="hover:text-ink hover:underline underline-offset-4">
-                Home
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link href="/properties" className="hover:text-ink hover:underline underline-offset-4">
-                Homes
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page" className="text-ink">
-              {property.name}
-            </li>
-          </ol>
+    <article>
+      <Gallery images={property.images} name={property.name}>
+        <nav aria-label="Breadcrumb" className="text-xs font-medium uppercase tracking-[0.25em] text-pearl/75">
+          <Link href="/" className="hover:text-gold-light"><T k="property.crumb.home" /></Link>
+          <span className="mx-2 text-gold-light" aria-hidden="true">/</span>
+          <Link href="/properties" className="hover:text-gold-light"><T k="property.crumb.homes" /></Link>
         </nav>
+        <h1 className="mt-4 font-display text-5xl font-normal leading-[1.02] tracking-tight text-pearl sm:text-7xl lg:text-8xl">{property.name}</h1>
+        <p className="mt-3 max-w-2xl font-display text-xl italic text-pearl/85 sm:text-2xl">
+          <PropertyTagline property={property} />
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-pearl/85">
+          <span className="flex items-center gap-2 text-gold-light">
+            <Stars value={property.rating} />
+            <span className="font-semibold text-pearl">{property.rating.toFixed(1)}</span>
+            <span className="text-pearl/70">(<T k="property.reviews.count" vars={{ n: property.reviewCount }} />)</span>
+          </span>
+          <span aria-hidden="true" className="h-4 w-px bg-pearl/30" />
+          <span>{location.area}, {location.city}, {location.province}</span>
+          <span aria-hidden="true" className="h-4 w-px bg-pearl/30" />
+          <span className="rounded-full border border-gold-light/50 px-3 py-0.5 text-xs uppercase tracking-[0.2em] text-gold-light">
+            <T k={`property.type.${property.type}`} />
+          </span>
+        </div>
+      </Gallery>
 
-        {/* Title */}
-        <header className="pb-6 pt-4 sm:pt-6">
-          <p className="text-sm font-medium uppercase tracking-[0.18em] text-terracotta">
-            {property.type} · {location.city}
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-medium leading-[1.05] tracking-tight text-ink sm:text-5xl">
-            {property.name}
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-soft">
-            <span className="inline-flex items-center gap-1 font-medium text-ink">
-              <Star className="h-4 w-4 text-terracotta" />
-              {property.rating.toFixed(1)}
-              <span className="sr-only">out of 5 stars,</span>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{plural(property.reviewCount, "review")}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {location.area}, {location.city}, {location.province}
-            </span>
-          </div>
-        </header>
+      <SectionNav />
 
-        <Gallery images={property.images} name={property.name} />
-
-        <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
-          {/* Left column */}
-          <div className="min-w-0 space-y-12">
-            {/* Overview */}
-            <section aria-labelledby="overview">
-              <SectionHeading id="overview">
-                Entire {property.type.toLowerCase()} hosted by the owner
-              </SectionHeading>
-              <p className="mt-2 text-lg text-ink-soft">{property.tagline}</p>
-              <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Fact
-                  label="Guests"
-                  value={`Up to ${capacity.guests}`}
-                  icon={
-                    <svg {...iconProps}>
-                      <circle cx="9" cy="8" r="3.5" />
-                      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6" />
-                    </svg>
-                  }
-                />
-                <Fact
-                  label="Bedrooms"
-                  value={String(capacity.bedrooms)}
-                  icon={
-                    <svg {...iconProps}>
-                      <path d="M3 20V5M3 15h18v5M21 15v-3a3 3 0 0 0-3-3h-8v6" />
-                      <circle cx="6.5" cy="11" r="1.8" />
-                    </svg>
-                  }
-                />
-                <Fact
-                  label="Beds"
-                  value={String(capacity.beds)}
-                  icon={
-                    <svg {...iconProps}>
-                      <path d="M2 19v-6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 16h20M5 11V6.5A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5V11" />
-                      <rect x="6.5" y="8" width="4" height="3" rx="1" />
-                      <rect x="13.5" y="8" width="4" height="3" rx="1" />
-                    </svg>
-                  }
-                />
-                <Fact
-                  label="Baths"
-                  value={String(capacity.baths)}
-                  icon={
-                    <svg {...iconProps}>
-                      <path d="M3 12h18v2a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM6 12V5.5A2.5 2.5 0 0 1 10.5 4M7 20l-1 2M17 20l1 2" />
-                    </svg>
-                  }
-                />
-              </dl>
-            </section>
-
-            {/* Highlights */}
-            {property.highlights.length > 0 && (
-              <section aria-labelledby="highlights" className="rounded-2xl bg-terracotta-tint/60 p-6 sm:p-8">
-                <h2 id="highlights" className="sr-only">
-                  Highlights
-                </h2>
-                <ul className="grid gap-4 sm:grid-cols-2">
-                  {property.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-3 text-ink">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-terracotta text-white">
-                        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-                          <path d="M5 10.5l3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </span>
-                      <span className="font-medium">{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {/* Description */}
-            <section aria-labelledby="about" className="border-t border-line pt-12">
-              <SectionHeading id="about">About this home</SectionHeading>
-              <div className="mt-5 max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-ink-soft">
-                {property.description.map((para, i) => (
-                  <p key={i}>{para}</p>
+      <div className="mx-auto grid w-full max-w-7xl gap-14 px-5 pb-32 pt-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-20 lg:pt-20">
+        <div className="min-w-0">
+          {/* Overview */}
+          <section id="overview" className="scroll-mt-24">
+            <Reveal>
+              <Eyebrow k="property.overview.eyebrow" />
+              <Heading k="property.overview.title" vars={{ type: property.type.toLowerCase() }} />
+            </Reveal>
+            <Reveal delay={100}>
+              <dl className="mt-10 grid grid-cols-2 border-y border-line sm:grid-cols-4">
+                {facts.map((f, i) => (
+                  <div key={f.k} className={`py-6 ${i > 0 ? "sm:border-l sm:border-line sm:pl-6" : ""} ${i % 2 === 1 ? "border-l border-line pl-6 sm:pl-6" : ""}`}>
+                    <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-ink-soft"><T k={f.k} /></dt>
+                    <dd className="mt-2 font-display text-3xl text-night">{f.v}</dd>
+                  </div>
                 ))}
-              </div>
-            </section>
+              </dl>
+            </Reveal>
+            <Reveal delay={150} className="mt-12">
+              <h3 className="text-[0.68rem] font-semibold uppercase tracking-[0.3em] text-gold"><T k="property.highlights.title" /></h3>
+              <div className="mt-5"><PropertyHighlights property={property} /></div>
+            </Reveal>
+            <Reveal className="mt-14">
+              <Eyebrow k="property.about.eyebrow" />
+              <h3 className="mt-3 font-display text-3xl text-night sm:text-4xl"><T k="property.about.title" /></h3>
+              <div className="mt-6 max-w-2xl text-[1.05rem] leading-8 text-ink-soft"><PropertyDescription property={property} /></div>
+            </Reveal>
+          </section>
 
-            {/* Amenities */}
-            <section aria-labelledby="amenities" className="border-t border-line pt-12">
-              <SectionHeading id="amenities">What this place offers</SectionHeading>
-              <div className="mt-6">
-                <Amenities amenities={property.amenities} />
-              </div>
-            </section>
+          <Hairline />
 
-            {/* Availability */}
-            <section aria-labelledby="availability" className="border-t border-line pt-12">
-              <SectionHeading id="availability">Availability</SectionHeading>
-              <p className="mt-2 text-ink-soft">
-                Minimum stay of {plural(pricing.minNights, "night")}. Greyed-out dates are already booked.
-              </p>
-              <div className="mt-6">
-                <AvailabilityCalendar property={property} />
-              </div>
-            </section>
+          {/* Amenities */}
+          <section id="amenities" className="scroll-mt-24">
+            <Reveal>
+              <Eyebrow k="property.amenities.eyebrow" />
+              <Heading k="property.amenities.title" />
+            </Reveal>
+            <Reveal delay={100} className="mt-10"><Amenities amenities={property.amenities} /></Reveal>
+          </section>
 
-            {/* House rules */}
-            <section aria-labelledby="rules" className="border-t border-line pt-12">
-              <SectionHeading id="rules">House rules</SectionHeading>
-              <dl className="mt-6 grid grid-cols-2 gap-3 sm:max-w-md">
-                <div className="rounded-2xl border border-line bg-shell px-4 py-3">
-                  <dt className="text-xs uppercase tracking-wider text-ink-soft">Check-in</dt>
-                  <dd className="mt-0.5 font-display text-xl text-ink">After {property.checkIn}</dd>
+          <Hairline />
+
+          {/* Availability */}
+          <section aria-labelledby="availability-title">
+            <Reveal>
+              <Eyebrow k="property.availability.eyebrow" />
+              <h2 id="availability-title" className="mt-3 font-display text-4xl text-night sm:text-5xl"><T k="property.availability.title" /></h2>
+              <p className="mt-4 text-sm text-ink-soft"><T k="property.availability.note" vars={{ n: pricing.minNights }} /></p>
+            </Reveal>
+            <Reveal delay={100} className="mt-8"><AvailabilityCalendar property={property} /></Reveal>
+          </section>
+
+          <Hairline />
+
+          {/* Reviews */}
+          <section id="reviews" className="scroll-mt-24">
+            <Reveal>
+              <Eyebrow k="property.reviews.eyebrow" />
+              <Heading k="property.reviews.title" />
+            </Reveal>
+            <div className="mt-10"><Reviews reviews={reviews} rating={property.rating} reviewCount={property.reviewCount} /></div>
+          </section>
+
+          <Hairline />
+
+          {/* Location */}
+          <section id="location" className="scroll-mt-24">
+            <Reveal>
+              <Eyebrow k="property.location.eyebrow" />
+              <Heading k="property.location.title" />
+              <p className="mt-4 text-ink-soft">{location.area}, {location.city}, {location.province}</p>
+            </Reveal>
+            <Reveal delay={100} className="mt-8">
+              <LocationMap name={property.name} label={`${location.area}, ${location.city}`} lat={property.coordinates.lat} lng={property.coordinates.lng} mapQuery={location.mapQuery} />
+            </Reveal>
+          </section>
+
+          <Hairline />
+
+          {/* Nearby */}
+          <section id="nearby" className="scroll-mt-24">
+            <Reveal>
+              <Eyebrow k="property.nearby.eyebrow" />
+              <Heading k="property.nearby.title" />
+            </Reveal>
+            <div className="mt-10"><Nearby attractions={attractions} /></div>
+          </section>
+
+          <Hairline />
+
+          {/* House rules */}
+          <section aria-labelledby="rules-title">
+            <Reveal>
+              <Eyebrow k="property.rules.eyebrow" />
+              <h2 id="rules-title" className="mt-3 font-display text-4xl text-night sm:text-5xl"><T k="property.rules.title" /></h2>
+            </Reveal>
+            <Reveal delay={100} className="mt-8 grid gap-8 sm:grid-cols-[220px_minmax(0,1fr)]">
+              <dl className="space-y-5 border-l border-gold/50 pl-5">
+                <div>
+                  <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-ink-soft"><T k="property.rules.checkIn" /></dt>
+                  <dd className="mt-1 font-display text-2xl text-night"><T k="property.rules.after" vars={{ time: property.checkIn }} /></dd>
                 </div>
-                <div className="rounded-2xl border border-line bg-shell px-4 py-3">
-                  <dt className="text-xs uppercase tracking-wider text-ink-soft">Check-out</dt>
-                  <dd className="mt-0.5 font-display text-xl text-ink">Before {property.checkOut}</dd>
+                <div>
+                  <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.25em] text-ink-soft"><T k="property.rules.checkOut" /></dt>
+                  <dd className="mt-1 font-display text-2xl text-night"><T k="property.rules.before" vars={{ time: property.checkOut }} /></dd>
                 </div>
               </dl>
-              <ul className="mt-6 space-y-3 text-ink">
-                {property.houseRules.map((rule) => (
-                  <li key={rule} className="flex items-start gap-3">
-                    <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-terracotta" aria-hidden="true" />
-                    {rule}
-                  </li>
+              <ul className="space-y-3 text-ink-soft">
+                {property.houseRules.map((r) => (
+                  <li key={r} className="flex gap-4"><span className="mt-3 h-px w-5 shrink-0 bg-gold" aria-hidden="true" />{r}</li>
                 ))}
               </ul>
-            </section>
-
-            {/* Location */}
-            <section aria-labelledby="location" className="border-t border-line pt-12">
-              <SectionHeading id="location">Where you&apos;ll be</SectionHeading>
-              <p className="mt-2 text-ink-soft">
-                {location.area}, {location.city}, {location.province}
-              </p>
-              <MapPlaceholder label={`${location.area}, ${location.city}`} href={mapsUrl} />
-              <p className="mt-3 text-sm text-ink-soft">
-                The exact address is shared after your booking is confirmed.
-              </p>
-            </section>
-          </div>
-
-          {/* Right column: booking */}
-          <aside aria-label="Book this home" className="lg:relative">
-            <div id="book" className="scroll-mt-24 lg:sticky lg:top-24">
-              <BookingWidget property={property} />
-            </div>
-          </aside>
+            </Reveal>
+          </section>
         </div>
 
-        {/* More homes */}
-        {more.length > 0 && (
-          <section aria-labelledby="more-homes" className="mt-20 border-t border-line pb-20 pt-14">
-            <div className="flex items-end justify-between gap-4">
-              <SectionHeading id="more-homes">More homes you may like</SectionHeading>
-              <Link
-                href="/properties"
-                className="hidden shrink-0 text-sm font-medium text-lagoon underline-offset-4 hover:underline sm:inline"
-              >
-                View all homes
-              </Link>
-            </div>
-            <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {more.map((p) => (
-                <PropertyCard key={p.slug} property={p} />
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Booking column */}
+        <aside id="book" aria-label="Book" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
+          <BookingWidget property={property} />
+        </aside>
       </div>
 
-      {/* Mobile booking bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-shell/95 px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(29,43,42,0.25)] backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <div className="leading-tight">
-            <p>
-              <span className="font-display text-xl font-semibold text-terracotta">{formatPHP(pricing.nightly)}</span>
-              <span className="text-sm text-ink-soft"> / night</span>
-            </p>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-soft">
-              <Star className="h-3 w-3 text-terracotta" />
-              {property.rating.toFixed(1)} · {plural(pricing.minNights, "night")} min
-            </p>
+      {/* More homes */}
+      <section className="bg-night py-20 text-pearl sm:py-28">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.3em] text-gold-light"><T k="property.more.eyebrow" /></p>
+              <h2 className="mt-3 font-display text-4xl sm:text-6xl"><T k="property.more.title" /></h2>
+            </div>
+            <Link href="/properties" className="border-b border-gold-light/60 pb-1 text-sm font-semibold uppercase tracking-[0.2em] text-gold-light transition-colors hover:text-pearl">
+              <T k="property.more.all" /> →
+            </Link>
+          </Reveal>
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {more.map((p, i) => (
+              <Reveal key={p.slug} delay={i * 120}><PropertyCard property={p} /></Reveal>
+            ))}
           </div>
-          <a
-            href="#book"
-            className="rounded-full bg-lagoon px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-lagoon-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon"
-          >
-            Check availability
+        </div>
+      </section>
+
+      {/* Mobile booking bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-pearl/90 px-5 py-3 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+          <div>
+            <p className="font-display text-2xl text-night">
+              {formatPHP(pricing.nightly)} <span className="font-sans text-sm text-ink-soft"><T k="property.mobile.perNight" /></span>
+            </p>
+            <p className="text-xs text-ink-soft"><T k="property.mobile.min" vars={{ n: pricing.minNights }} /></p>
+          </div>
+          <a href="#book" className="rounded-full bg-emerald px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-pearl transition-colors hover:bg-emerald-dark">
+            <T k="property.mobile.cta" />
           </a>
         </div>
       </div>
-    </main>
-  );
-}
-
-/** Up to 3 other homes, starting after the current one so each page shows a different mix. */
-function moreHomes(current: Property): Property[] {
-  const i = properties.findIndex((p) => p.slug === current.slug);
-  const rotated = [...properties.slice(i + 1), ...properties.slice(0, i)];
-  return rotated.slice(0, 3);
-}
-
-function MapPlaceholder({ label, href }: { label: string; href: string }) {
-  return (
-    <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-2xl border border-line bg-lagoon-tint sm:aspect-[2/1]">
-      {/* Stylised map: coastline, roads and contour lines */}
-      <svg
-        viewBox="0 0 800 400"
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full"
-        aria-hidden="true"
-      >
-        <rect width="800" height="400" fill="#e3eeec" />
-        <path d="M520 0C560 80 500 140 560 210s170 70 160 190h80V0z" fill="#c9e0dc" />
-        <path d="M540 0C575 80 520 140 578 205s160 75 150 195" fill="none" stroke="#fffdf9" strokeWidth="3" />
-        <g fill="none" stroke="#1f5c57" strokeOpacity="0.09" strokeWidth="1.5">
-          <path d="M40 330c80-40 120-130 210-120s110 90 200 60" />
-          <path d="M20 280c90-50 130-140 230-135s120 80 210 45" />
-          <path d="M60 120c60-30 130-60 200-20s90 70 150 40" />
-          <path d="M80 80c50-20 110-40 170-10s80 50 130 30" />
-        </g>
-        <g fill="none" stroke="#fffdf9" strokeLinecap="round">
-          <path d="M0 250C150 230 260 260 400 200s200-40 260-120" strokeWidth="10" />
-          <path d="M210 0c20 120-10 210 40 400" strokeWidth="6" />
-          <path d="M400 200c30 60 30 120 90 200" strokeWidth="5" />
-          <path d="M0 110c120 20 220-10 330 20" strokeWidth="4" />
-        </g>
-      </svg>
-
-      <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-full flex-col items-center">
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-terracotta text-white shadow-lg ring-8 ring-terracotta/20">
-          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5" />
-            <path d="M10 20v-5h4v5" />
-          </svg>
-        </span>
-        <span className="-mt-1 h-3 w-3 rotate-45 bg-terracotta" aria-hidden="true" />
-      </div>
-
-      <div className="absolute inset-x-3 bottom-3 flex flex-col gap-2 rounded-xl bg-shell/95 p-3 shadow-sm backdrop-blur sm:inset-x-auto sm:left-4 sm:right-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-medium text-ink">{label}</p>
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-lagoon px-4 py-2 text-sm font-semibold text-white transition hover:bg-lagoon-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lagoon"
-        >
-          Open in Google Maps
-          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      </div>
-    </div>
+    </article>
   );
 }
