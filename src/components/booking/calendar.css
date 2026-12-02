@@ -1,0 +1,79 @@
+/* Theme for react-day-picker calendars used in booking components (scoped to .stay-calendar). */
+.stay-calendar.rdp-root {
+  --rdp-accent-color: var(--color-lagoon);
+  --rdp-accent-background-color: var(--color-lagoon-tint);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-day_button-border-radius: 9999px;
+  --rdp-selected-border: 2px solid var(--color-lagoon);
+  --rdp-today-color: var(--color-terracotta);
+  --rdp-months-gap: 2.5rem;
+  --rdp-disabled-opacity: 0.45;
+  --rdp-range_middle-color: var(--color-ink);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+
+.stay-calendar .rdp-month_caption {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.stay-calendar .rdp-weekday {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-soft);
+  opacity: 1;
+}
+
+.stay-calendar .rdp-selected {
+  font-size: inherit;
+}
+
+.stay-calendar .rdp-day_button:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 1px;
+}
+
+.stay-calendar .rdp-day:not(.rdp-disabled):not(.rdp-selected) .rdp-day_button:hover {
+  background: var(--color-lagoon-tint);
+}
+
+.stay-calendar .rdp-today:not(.rdp-outside) {
+  font-weight: 700;
+}
+
+/* Booked nights: greyed and struck through. */
+.stay-calendar .stay-booked:not(.rdp-range_end) .rdp-day_button {
+  background: var(--color-booked);
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+  border-radius: 0.5rem;
+}
+.stay-calendar .stay-booked.rdp-disabled {
+  opacity: 0.85;
+}
+
+/* Past days. */
+.stay-calendar .stay-past .rdp-day_button {
+  color: var(--color-ink-soft);
+}
+
+/* Read-only calendar: no pointer affordance. */
+.stay-calendar.stay-readonly .rdp-day_button {
+  cursor: default;
+}
+
+/* Smaller cells on very narrow screens. */
+@media (max-width: 380px) {
+  .stay-calendar.rdp-root {
+    --rdp-day-height: 36px;
+    --rdp-day-width: 36px;
+    --rdp-day_button-height: 34px;
+    --rdp-day_button-width: 34px;
+  }
+}
